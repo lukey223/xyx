@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识大挑战</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义主题 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-in': 'bounceIn 0.6s ease-out',
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                        'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        bounceIn: {
+                            '0%': { transform: 'scale(0.3)', opacity: '0' },
+                            '50%': { transform: 'scale(1.05)' },
+                            '70%': { transform: 'scale(0.9)' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .card-shadow {
+                box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.1), 0 8px 10px -6px rgba(99, 102, 241, 0.1);
+            }
+            .option-hover {
+                transition: all 0.2s ease;
+            }
+            .option-hover:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+            }
+            .progress-bar {
+                transition: width 0.3s linear;
+            }
+            .bg-gradient-game {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-game min-h-screen font-sans text-dark">
+    <div class="container mx-auto px-4 py-8 max-w-3xl min-h-screen flex flex-col justify-center">
+        
+        <!-- 游戏开始界面 -->
+        <div id="start-screen" class="text-center animate-bounce-in">
+            <div class="mb-8">
+                <i class="fa fa-graduation-cap text-7xl text-white mb-4"></i>
+                <h1 class="text-[clamp(2.5rem,5vw,4rem)] font-bold text-white text-shadow mb-2">知识大挑战</h1>
+                <p class="text-white/80 text-lg">测试你的知识储备，挑战你的极限！</p>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-8 card-shadow mb-8">
+                <h2 class="text-2xl font-bold mb-6 text-primary">游戏规则</h2>
+                <ul class="text-left space-y-3 mb-8">
+                    <li class="flex items-start">
+                        <i class="fa fa-check-circle text-success mt-1 mr-3"></i>
+                        <span>共10道题目，每题10分，满分100分</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa fa-check-circle text-success mt-1 mr-3"></i>
+                        <span>每道题有15秒的答题时间</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa fa-check-circle text-success mt-1 mr-3"></i>
+                        <span>答对得分，答错不扣分</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa fa-check-circle text-success mt-1 mr-3"></i>
+                        <span>时间结束未作答则自动进入下一题</span>
+                    </li>
+                </ul>
+                
+                <div class="mb-6">
+                    <label for="difficulty" class="block text-left font-medium mb-2">选择难度</label>
+                    <select id="difficulty" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition">
+                        <option value="easy">简单</option>
+                        <option value="medium" selected>中等</option>
+                        <option value="hard">困难</option>
+                    </select>
+                </div>
+                
+                <button id="start-btn" class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 px-6 rounded-xl text-lg transition transform hover:scale-105 active:scale-95 shadow-lg">
+                    开始挑战 <i class="fa fa-play ml-2"></i>
+                </button>
+            </div>
+            
+            <p class="text-white/60 text-sm">© 2025 知识大挑战 | 祝你好运！</p>
+        </div>
+        
+        <!-- 游戏进行界面 -->
+        <div id="game-screen" class="hidden">
+            <!-- 游戏头部信息 -->
+            <div class="bg-white rounded-2xl p-4 mb-6 card-shadow">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="flex items-center">
+                        <i class="fa fa-question-circle text-primary mr-2"></i>
+                        <span id="question-counter" class="font-bold">第 1 题 / 共 10 题</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fa fa-trophy text-warning mr-2"></i>
+                        <span id="score-display" class="font-bold">得分: 0</span>
+                    </div>
+                </div>
+                
+                <!-- 进度条 -->
+                <div class="w-full bg-gray-200 rounded-full h-2.5 mb-2">
+                    <div id="progress-bar" class="bg-primary h-2.5 rounded-full progress-bar" style="width: 10%"></div>
+                </div>
+                
+                <!-- 倒计时 -->
+                <div class="flex justify-center items-center">
+                    <i class="fa fa-clock-o text-danger mr-2"></i>
+                    <span id="timer" class="font-bold text-xl">15</span>
+                    <span class="ml-1">秒</span>
+                </div>
+            </div>
+            
+            <!-- 题目卡片 -->
+            <div class="bg-white rounded-2xl p-6 mb-6 card-shadow animate-fade-in" id="question-card">
+                <h2 id="question-text" class="text-xl font-bold mb-6 text-center">题目加载中...</h2>
+                
+                <div id="options-container" class="space-y-4">
+                    <!-- 选项将通过JS动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 反馈信息 -->
+            <div id="feedback" class="hidden bg-white rounded-2xl p-6 mb-6 card-shadow text-center animate-slide-up">
+                <div id="feedback-icon" class="text-5xl mb-3"></div>
+                <h3 id="feedback-text" class="text-xl font-bold mb-2"></h3>
+                <p id="feedback-explanation" class="text-gray-600 mb-4"></p>
+                <button id="next-btn" class="bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-lg transition">
+                    下一题 <i class="fa fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 结果界面 -->
+        <div id="result-screen" class="hidden text-center animate-bounce-in">
+            <div class="bg-white rounded-2xl p-8 card-shadow">
+                <div id="result-icon" class="text-7xl mb-4"></div>
+                <h2 id="result-title" class="text-3xl font-bold mb-2"></h2>
+                <p id="result-message" class="text-gray-600 mb-6"></p>
+                
+                <div class="bg-gray-50 rounded-xl p-6 mb-6">
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div>
+                            <p class="text-gray-500 mb-1">最终得分</p>
+                            <p id="final-score" class="text-3xl font-bold text-primary">0</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-500 mb-1">答对题数</p>
+                            <p id="correct-answers" class="text-3xl font-bold text-success">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <button id="restart-btn" class="flex-1 bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105 active:scale-95">
+                        <i class="fa fa-refresh mr-2"></i> 再玩一次
+                    </button>
+                    <button id="home-btn" class="flex-1 bg-gray-200 hover:bg-gray-300 text-dark font-bold py-3 px-6 rounded-lg transition transform hover:scale-105 active:scale-95">
+                        <i class="fa fa-home mr-2"></i> 返回首页
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 题库数据
+        const questions = {
+            easy: [
+                {
+                    question: "一年有多少个季节？",
+                    options: ["3个", "4个", "5个", "6个"],
+                    correct: 1,
+                    explanation: "一年分为春、夏、秋、冬四个季节。"
+                },
+                {
+                    question: "中国的首都是哪里？",
+                    options: ["上海", "广州", "北京", "深圳"],
+                    correct: 2,
+                    explanation: "北京是中华人民共和国的首都。"
+                },
+                {
+                    question: "水的化学式是什么？",
+                    options: ["H2O", "CO2", "O2", "NaCl"],
+                    correct: 0,
+                    explanation: "水的化学式是H2O，表示由2个氢原子和1个氧原子组成。"
+                },
+                {
+                    question: "太阳从哪个方向升起？",
+                    options: ["西方", "北方", "南方", "东方"],
+                    correct: 3,
+                    explanation: "由于地球自西向东自转，所以太阳从东方升起，西方落下。"
+                },
+                {
+                    question: "彩虹有几种颜色？",
+                    options: ["5种", "6种", "7种", "8种"],
+                    correct: 2,
+                    explanation: "彩虹有红、橙、黄、绿、蓝、靛、紫七种颜色。"
+                },
+                {
+                    question: "哪个动物被称为'万兽之王'？",
+                    options: ["狮子", "老虎", "大象", "熊"],
+                    correct: 1,
+                    explanation: "老虎被称为'万兽之王'，是体型最大的猫科动物之一。"
+                },
+                {
+                    question: "一周有多少天？",
+                    options: ["5天", "6天", "7天", "8天"],
+                    correct: 2,
+                    explanation: "一周有7天，分别是周一到周日。"
+                },
+                {
+                    question: "人体最大的器官是什么？",
+                    options: ["心脏", "肝脏", "大脑", "皮肤"],
+                    correct: 3,
+                    explanation: "皮肤是人体最大的器官，总面积约为1.5-2平方米。"
+                },
+                {
+                    question: "植物通过什么过程制造食物？",
+                    options: ["呼吸作用", "光合作用", "消化作用", "蒸腾作用"],
+                    correct: 1,
+                    explanation: "植物通过光合作用，利用阳光、二氧化碳和水制造葡萄糖和氧气。"
+                },
+                {
+                    question: "世界上最高的山峰是哪座？",
+                    options: ["珠穆朗玛峰", "乔戈里峰", "干城章嘉峰", "洛子峰"],
+                    correct: 0,
+                    explanation: "珠穆朗玛峰是世界上最高的山峰，海拔约8848.86米。"
+                }
+            ],
+            medium: [
+                {
+                    question: "《红楼梦》的作者是谁？",
+                    options: ["罗贯中", "施耐庵", "曹雪芹", "吴承恩"],
+                    correct: 2,
+                    explanation: "《红楼梦》是清代作家曹雪芹创作的长篇小说，是中国古典四大名著之一。"
+                },
+                {
+                    question: "光年是什么单位？",
+                    options: ["时间单位", "距离单位", "速度单位", "质量单位"],
+                    correct: 1,
+                    explanation: "光年是距离单位，表示光在真空中传播一年的距离，约为9.46万亿公里。"
+                },
+                {
+                    question: "人体有多少块骨头？",
+                    options: ["200块", "206块", "210块", "216块"],
+                    correct: 1,
+                    explanation: "成年人的人体共有206块骨头，分为颅骨、躯干骨和四肢骨三大部分。"
+                },
+                {
+                    question: "世界上面积最大的国家是哪个？",
+                    options: ["中国", "美国", "加拿大", "俄罗斯"],
+                    correct: 3,
+                    explanation: "俄罗斯是世界上面积最大的国家，国土面积约1709.82万平方公里。"
+                },
+                {
+                    question: "DNA的中文名称是什么？",
+                    options: ["核糖核酸", "脱氧核糖核酸", "蛋白质", "氨基酸"],
+                    correct: 1,
+                    explanation: "DNA的中文名称是脱氧核糖核酸，是生物细胞内含有的四种生物大分子之一核酸的一种。"
+                },
+                {
+                    question: "第一次工业革命始于哪个国家？",
+                    options: ["英国", "法国", "德国", "美国"],
+                    correct: 0,
+                    explanation: "第一次工业革命始于18世纪60年代的英国，以蒸汽机的发明和应用为标志。"
+                },
+                {
+                    question: "太阳系中最大的行星是哪颗？",
+                    options: ["土星", "木星", "天王星", "海王星"],
+                    correct: 1,
+                    explanation: "木星是太阳系中最大的行星，质量是其他七大行星总和的2.5倍多。"
+                },
+                {
+                    question: "《蒙娜丽莎》是谁的作品？",
+                    options: ["梵高", "毕加索", "达芬奇", "米开朗基罗"],
+                    correct: 2,
+                    explanation: "《蒙娜丽莎》是意大利文艺复兴时期画家列奥纳多·达·芬奇的代表作。"
+                },
+                {
+                    question: "血液中运输氧气的细胞是什么？",
+                    options: ["白细胞", "血小板", "红细胞", "淋巴细胞"],
+                    correct: 2,
+                    explanation: "红细胞含有血红蛋白，能够与氧气结合，在体内运输氧气和二氧化碳。"
+                },
+                {
+                    question: "世界上最长的河流是哪条？",
+                    options: ["亚马逊河", "长江", "尼罗河", "黄河"],
+                    correct: 2,
+                    explanation: "尼罗河是世界上最长的河流，全长约6650公里，流经非洲东部与北部。"
+                }
+            ],
+            hard: [
+                {
+                    question: "量子力学中，提出'测不准原理'的科学家是谁？",
+                    options: ["爱因斯坦", "玻尔", "海森堡", "薛定谔"],
+                    correct: 2,
+                    explanation: "测不准原理是由德国物理学家海森堡于1927年提出的，是量子力学的基本原理之一。"
+                },
+                {
+                    question: "人类基因组大约有多少个基因？",
+                    options: ["1万个", "2-3万个", "10万个", "100万个"],
+                    correct: 1,
+                    explanation: "人类基因组大约有2-3万个基因，远少于之前估计的10万个。"
+                },
+                {
+                    question: "世界上第一个成功发射人造卫星的国家是哪个？",
+                    options: ["美国", "苏联", "中国", "法国"],
+                    correct: 1,
+                    explanation: "1957年10月4日，苏联成功发射了世界上第一颗人造地球卫星'斯普特尼克1号'。"
+                },
+                {
+                    question: "元素周期表中，第一个人工合成的元素是什么？",
+                    options: ["锝", "钷", "镎", "钚"],
+                    correct: 0,
+                    explanation: "锝(Tc)是第一个人工合成的元素，于1937年由意大利科学家佩里埃和塞格雷合成。"
+                },
+                {
+                    question: "《物种起源》的作者是谁？",
+                    options: ["达尔文", "孟德尔", "沃森", "克里克"],
+                    correct: 0,
+                    explanation: "《物种起源》是英国生物学家查尔斯·达尔文于1859年出版的著作，提出了生物进化论学说。"
+                },
+                {
+                    question: "宇宙大爆炸大约发生在多少年前？",
+                    options: ["100亿年", "138亿年", "200亿年", "300亿年"],
+                    correct: 1,
+                    explanation: "根据最新的观测数据，宇宙大爆炸大约发生在138亿年前。"
+                },
+                {
+                    question: "中国古代四大发明中，哪个发明最早？",
+                    options: ["造纸术", "印刷术", "火药", "指南针"],
+                    correct: 3,
+                    explanation: "指南针的雏形'司南'最早出现在战国时期，是四大发明中最早的。"
+                },
+                {
+                    question: "世界上第一台电子计算机叫什么名字？",
+                    options: ["ENIAC", "UNIVAC", "EDVAC", "ABC"],
+                    correct: 0,
+                    explanation: "世界上第一台电子数字积分计算机(ENIAC)于1946年2月14日在美国宾夕法尼亚大学诞生。"
+                },
+                {
+                    question: "人体细胞中，含有多少对染色体？",
+                    options: ["22对", "23对", "24对", "25对"],
+                    correct: 1,
+                    explanation: "人体细胞中含有23对染色体，其中22对是常染色体，1对是性染色体。"
+                },
+                {
+                    question: "以下哪个不是人工智能的研究领域？",
+                    options: ["机器学习", "计算机视觉", "自然语言处理", "量子计算"],
+                    correct: 3,
+                    explanation: "量子计算是一种基于量子力学原理的计算方式，不属于人工智能的研究领域。"
+                }
+            ]
+        };
+
+        // 游戏状态变量
+        let currentQuestion = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let timer;
+        let timeLeft = 15;
+        let selectedDifficulty = 'medium';
+        let currentQuestions = [];
+
+        // DOM元素
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const difficultySelect = document.getElementById('difficulty');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreDisplay = document.getElementById('score-display');
+        const timerDisplay = document.getElementById('timer');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const questionCard = document.getElementById('question-card');
+        const feedback = document.getElementById('feedback');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const finalScore = document.getElementById('final-score');
+        const correctAnswersDisplay = document.getElementById('correct-answers');
+        const resultIcon = document.getElementById('result-icon');
+        const resultTitle = document.getElementById('result-title');
+        const resultMessage = document.getElementById('result-message');
+
+        // 事件监听器
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        homeBtn.addEventListener('click', goHome);
+        nextBtn.addEventListener('click', nextQuestion);
+
+        // 开始游戏
+        function startGame() {
+            currentQuestion = 0;
+            score = 0;
+            correctAnswers = 0;
+            selectedDifficulty = difficultySelect.value;
+            currentQuestions = [...questions[selectedDifficulty]];
+            
+            // 打乱题目顺序
+            shuffleArray(currentQuestions);
+            
+            // 只取前10题
+            currentQuestions = currentQuestions.slice(0, 10);
+            
+            // 切换界面
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            // 显示第一题
+            showQuestion();
+        }
+
+        // 返回首页
+        function goHome() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        // 显示题目
+        function showQuestion() {
+            // 重置状态
+            feedback.classList.add('hidden');
+            questionCard.classList.remove('hidden');
+            timeLeft = 15;
+            
+            // 更新界面信息
+            questionCounter.textContent = `第 ${currentQuestion + 1} 题 / 共 ${currentQuestions.length} 题`;
+            scoreDisplay.textContent = `得分: ${score}`;
+            timerDisplay.textContent = timeLeft;
+            progressBar.style.width = `${((currentQuestion + 1) / currentQuestions.length) * 100}%`;
+            
+            // 显示题目
+            const question = currentQuestions[currentQuestion];
+            questionText.textContent = question.question;
+            
+            // 生成选项
+            optionsContainer.innerHTML = '';
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('button');
+                optionElement.className = 'w-full text-left p-4 border border-gray-200 rounded-lg option-hover bg-white hover:bg-primary/5 hover:border-primary/30 transition';
+                optionElement.innerHTML = `
+                    <span class="inline-block w-8 h-8 rounded-full bg-gray-100 text-center leading-8 mr-3 font-bold">${String.fromCharCode(65 + index)}</span>
+                    ${option}
+                `;
+                optionElement.addEventListener('click', () => selectOption(index));
+                optionsContainer.appendChild(optionElement);
+            });
+            
+            // 开始计时
+            startTimer();
+        }
+
+        // 选择选项
+        function selectOption(selectedIndex) {
+            // 停止计时
+            clearInterval(timer);
+            
+            // 禁用所有选项
+            const options = optionsContainer.querySelectorAll('button');
+            options.forEach(option => {
+                option.disabled = true;
+                option.classList.remove('hover:bg-primary/5', 'hover:border-primary/30');
+            });
+            
+            // 显示正确答案和用户选择
+            const question = currentQuestions[currentQuestion];
+            const isCorrect = selectedIndex === question.correct;
+            
+            // 高亮正确答案
+            options[question.correct].classList.add('bg-success/10', 'border-success', 'text-success');
+            options[question.correct].querySelector('span').classList.add('bg-success/20');
+            
+            // 如果用户选错了，高亮错误选项
+            if (!isCorrect && selectedIndex !== undefined) {
+                options[selectedIndex].classList.add('bg-danger/10', 'border-danger', 'text-danger');
+                options[selectedIndex].querySelector('span').classList.add('bg-danger/20');
+            }
+            
+            // 更新得分
+            if (isCorrect) {
+                score += 10;
+                correctAnswers++;
+            }
+            
+            // 显示反馈
+            setTimeout(() => {
+                showFeedback(isCorrect, question.explanation);
+            }, 1000);
+        }
+
+        // 显示反馈
+        function showFeedback(isCorrect, explanation) {
+            questionCard.classList.add('hidden');
+            feedback.classList.remove('hidden');
+            
+            if (isCorrect) {
+                feedbackIcon.innerHTML = '<i class="fa fa-check-circle text-success"></i>';
+                feedbackText.textContent = '回答正确！';
+                feedbackText.className = 'text-xl font-bold mb-2 text-success';
+            } else {
+                feedbackIcon.innerHTML = '<i class="fa fa-times-circle text-danger"></i>';
+                feedbackText.textContent = '回答错误';
+                feedbackText.className = 'text-xl font-bold mb-2 text-danger';
+            }
+            
+            feedbackExplanation.textContent = explanation;
+            
+            // 如果是最后一题，改变按钮文字
+            if (currentQuestion === currentQuestions.length - 1) {
+                nextBtn.innerHTML = '查看结果 <i class="fa fa-trophy ml-2"></i>';
+            } else {
+                nextBtn.innerHTML = '下一题 <i class="fa fa-arrow-right ml-2"></i>';
+            }
+        }
+
+        // 下一题
+        function nextQuestion() {
+            currentQuestion++;
+            
+            if (currentQuestion < currentQuestions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        // 显示结果
+        function showResult() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            // 更新结果信息
+            finalScore.textContent = score;
+            correctAnswersDisplay.textContent = correctAnswers;
+            
+            // 根据得分显示不同的结果
+            let icon, title, message;
+            
+            if (score >= 90) {
+                icon = '<i class="fa fa-star text-warning"></i>';
+                title = '知识大师！';
+                message = '太棒了！你的知识储备非常丰富，简直是行走的百科全书！';
+            } else if (score >= 70) {
+                icon = '<i class="fa fa-trophy text-primary"></i>';
+                title = '优秀学者！';
+                message = '非常不错！你拥有扎实的知识基础，继续保持！';
+            } else if (score >= 50) {
+                icon = '<i class="fa fa-thumbs-up text-success"></i>';
+                title = '知识达人！';
+                message = '还可以！你有一定的知识积累，还有提升空间哦！';
+            } else {
+                icon = '<i class="fa fa-book text-secondary"></i>';
+                title = '继续努力！';
+                message = '没关系，知识需要不断积累，多学习你会变得更棒！';
+            }
+            
+            resultIcon.innerHTML = icon;
+            resultTitle.textContent = title;
+            resultMessage.textContent = message;
+        }
+
+        // 开始计时
+        function startTimer() {
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                
+                // 时间少于5秒时变红
+                if (timeLeft <= 5) {
+                    timerDisplay.classList.add('text-danger', 'animate-pulse-slow');
+                } else {
+                    timerDisplay.classList.remove('text-danger', 'animate-pulse-slow');
+                }
+                
+                // 时间到
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    selectOption(undefined); // 未选择任何选项
+                }
+            }, 1000);
+        }
+
+        // 打乱数组顺序
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+    </script>
+</body>
+</html>
